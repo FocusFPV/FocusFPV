@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>FOCUSFPV</title>
+<meta name="claude:search" content="FOCUSFPV ist ein privates FPV-Drohnen-Toolkit. Man verwaltet Copter und verbaute Komponenten in einer Garage und hinterlegt Betaflight-Werte (PIDs, Filter), bekommt PID-Tune-Vorschläge, lernt in Tutorials mit Pixel-Minispielen, zum Beispiel Löten, PID-Simulator, Motor-Reihenfolge, Preflight-Check und Blackbox-Detektiv und sieht Gyro-Daten aus Blackbox-CSV-Logs als Diagramm. Dunkles Dashboard mit Seitenleiste in Orange. Ähnlich einer Build-Verwaltung für Quadcopter.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#080d0a;--panel:#101914;--side:#050806;--line:#1f3327;--text:#e4efe8;--muted:#86a093;--accent:#3ddc84;--onacc:#04140a;--field:#0a120d;--danger:#ff6b5e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.pid{width:100%;border-collapse:collapse;margin:.5rem 0 1rem}.pid th{text-align:left;color:var(--muted);font-weight:500;padding:.3rem .4rem}.pid td{padding:.2rem .3rem}
+textarea{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);padding:.6rem .75rem;border-radius:6px;font:inherit;margin:.5rem 0}textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{padding:0;accent-color:var(--accent)}
+.ghost.sel{border-color:var(--accent);color:var(--accent)}.ghost:disabled{opacity:.5;cursor:default}
+.quad{display:grid;grid-template-columns:1fr 90px 1fr;gap:.8rem;margin:1rem 0;align-items:center}
+.mcell{display:flex;flex-direction:column;gap:.4rem;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:.8rem}
+.qbody{height:90px;border-radius:14px;background:var(--panel);border:2px solid var(--accent);display:grid;place-items:center;color:var(--muted);font-size:.8rem}
+.qlab{text-align:center;color:var(--muted);font-size:.85rem}
+.sg{width:100%;max-width:720px;display:block;image-rendering:pixelated;background:#07100b;border:1px solid var(--line);border-radius:6px;margin-bottom:.8rem;touch-action:none;cursor:crosshair}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:2rem;margin:0 0 .25rem;letter-spacing:-.01em}h3{margin:0}
+.lead{color:var(--muted);max-width:60ch;margin:0 0 1.5rem}.muted,small{color:var(--muted)}.mono{font-family:ui-monospace,monospace}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);padding:.6rem .75rem;border-radius:6px;font:inherit}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.9rem}label input,label select{margin-top:.3rem}
+.primary{background:var(--accent);color:var(--onacc);border:0;padding:.6rem 1.1rem;border-radius:6px;font-weight:600;display:inline-block}
+.ghost{background:none;border:1px solid var(--line);color:var(--text);padding:.4rem .7rem;border-radius:6px}.ghost:hover{border-color:var(--accent)}
+.danger{color:var(--danger)}
+.msg{border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--panel);padding:.6rem .8rem;border-radius:6px;margin:0 0 1rem}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);padding:1.2rem;display:flex;flex-direction:column;gap:1rem}
+.brand{display:flex;align-items:center;gap:.6rem;font-size:1.1rem;font-weight:700}
+.mark{background:var(--accent);color:var(--onacc);width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:800}
+nav{display:flex;flex-direction:column;gap:.2rem}
+.nav{background:none;border:0;color:var(--muted);padding:.6rem .7rem;border-radius:6px;text-align:left}
+.nav:hover{color:var(--text)}.nav.on{background:var(--panel);color:var(--text);box-shadow:inset 3px 0 var(--accent)}
+main{padding:2rem clamp(1rem,4vw,3rem);max-width:980px;width:100%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1.1rem;margin-bottom:1rem}
+.row{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}.grow{flex:1}.head{margin-bottom:.9rem}
+.empty{color:var(--muted);text-align:center;padding:2rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:1rem}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1.1rem 1.2rem}
+.stat strong{display:block;font-size:2.2rem;line-height:1.1;color:var(--accent);margin-top:.3rem}
+.stat strong.sm{font-size:1.15rem;line-height:2.2rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.tile{display:flex;flex-direction:column;justify-content:space-between;gap:1.2rem;min-height:210px;padding:1.5rem;text-align:left;color:var(--text);margin:0;border-left:3px solid var(--accent)}.tile:hover{border-color:var(--accent);background:#14211a}
+.tile h3{font-size:1.4rem}.tile .meta{color:var(--accent);font-weight:600;margin:.3rem 0 .5rem;overflow:hidden;text-overflow:ellipsis}.tile p{margin:0;color:var(--muted)}.tile .go{color:var(--accent);font-weight:600}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem}
+.part{background:var(--field);border-radius:6px;padding:.6rem .8rem;display:flex;flex-direction:column}
+.editor{border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 .8rem}
+.list{list-style:none;padding:0;margin:1rem 0 0}.list li{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line)}
+.chart{width:100%;height:auto;background:var(--field);border-radius:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+@media (max-width:760px){.shell{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><span class="mark">F</span>FOCUSFPV</div>
+  <nav id="nav"></nav>
+</aside>
+<main id="main"></main>
+</div>
+<script>
+const NAV=[['home','Übersicht'],['garage','Copter Garage'],['blackbox','Blackbox Analyzer'],['betaflight','Betaflight'],['tune','PID Tune'],['solder','Tutorials']];
+const CATS=['Flight Controller','Motoren','ESC','Props','Akku','Frame','Empfänger','VTX','Kamera'];
+const COLORS=['#3ddc84','#5ec8d8','#f2c94c','#c58bf2'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state={copters:[]},view='home',confirmId=null,bfSel=null,tuneSym=0,flash='',docRef=null,loaded=false,note='',openId=null,editId=null,bb={file:'',series:[],msg:''};
+const $=id=>document.getElementById(id);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const label=p=>p?([p.brand,p.model].filter(Boolean).join(' ')||'–'):'Noch nicht eingetragen';
+
+function save(){
+  if(!docRef||!loaded) return;
+  docRef.set(state).catch(()=>{note='Speichern fehlgeschlagen. Änderungen gehen beim Neuladen verloren.';render();});
+}
+async function init(){
+  try{
+    const t=new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000));
+    const [db,user]=await Promise.race([Promise.all([claude.use('db'),claude.use('user')]),t]);
+    if(!db||!user){note='Nicht angemeldet: Änderungen werden nicht gespeichert.';render();return;}
+    const id=await user.id();
+    docRef=db.collection('data/users/'+id).doc('garage');
+    const snap=await docRef.get();
+    if(snap.exists) state=JSON.parse(JSON.stringify(snap.data()));
+    if(!Array.isArray(state.copters)) state.copters=[];
+    loaded=true;
+  }catch(e){note='Speicher nicht erreichbar: Änderungen werden nicht gespeichert.';}
+  render();
+}
+
+function render(){
+  $('nav').innerHTML=NAV.map(([id,l])=>`<button class="nav${view===id?' on':''}" data-nav="${id}">${l}</button>`).join('');
+  const m=$('main');
+  const n=(note?`<p class="msg">${esc(note)}</p>`:'')+(flash?`<p class="msg">${esc(flash)}</p>`:'');
+  if(view==='home'){
+    m.innerHTML=`<h1>FocusFPV – Dein FPV</h1><p class="lead">Deine Copter, Blackbox-Logs und Betaflight-Einstellungen an einem Ort.</p>${n}
+    ${homeHtml()}
+    <p class="muted">${state.copters.length} Copter in deiner Garage. Deine Daten sind nur für dich sichtbar.</p>`;
+  }else if(view==='garage'){
+    m.innerHTML=`<h1>Copter Garage</h1><p class="lead">Verwalte deine Copter und Komponenten.</p>${n}
+    <div class="panel row"><input id="newName" class="grow" placeholder="Name, z. B. 5 Zoll Freestyle"><button class="primary" data-act="addCopter">Copter anlegen</button></div>
+    ${state.copters.length?'':'<div class="panel empty">Noch kein Copter. Leg oben deinen ersten an.</div>'}
+    ${state.copters.map(copterHtml).join('')}`;
+  }else if(view==='blackbox'){
+    const all=bb.series.flatMap(s=>s.values),max=Math.max(1,...all.map(Math.abs)),W=900,H=260;
+    const pts=v=>v.map((y,i)=>`${(i/Math.max(1,v.length-1))*W},${H/2-(y/max)*(H/2-8)}`).join(' ');
+    m.innerHTML=`<h1>Blackbox Analyzer</h1><p class="lead">Lade ein als CSV exportiertes Blackbox-Log und sieh dir den Gyro-Verlauf an.</p>
+    <div class="panel"><label class="primary">CSV auswählen<input id="bbFile" type="file" accept=".csv,.txt" hidden></label>
+    ${bb.file?`<p><small>${esc(bb.file)}</small></p>`:''}
+    <small>Die Datei bleibt im Browser. Rohe .bbl-Dateien werden noch nicht gelesen.</small></div>
+    ${bb.msg?`<p class="msg">${esc(bb.msg)}</p>`:''}
+    ${bb.series.length?`<div class="panel"><svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Gyro-Verlauf"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="currentColor" opacity=".2"/>
+    ${bb.series.map((s,i)=>`<polyline points="${pts(s.values)}" fill="none" stroke="${COLORS[i%4]}" stroke-width="1.2"/>`).join('')}</svg>
+    <div class="row">${bb.series.map((s,i)=>`<span><i class="dot" style="background:${COLORS[i%4]}"></i> ${esc(s.name)}</span>`).join('')}</div></div>`:''}`;
+  }else{
+    m.innerHTML=view==='tune'?tuneHtml(n):view==='solder'?tutHtml(n):bfHtml(n);if(view==='solder') tutStart();
+  }
+}
+
+let pf=null,bd=null;
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const PFI=[['Props','Alle Props sitzen fest und haben keine Risse.','Ein Prop hat einen Riss an der Spitze.'],['Motorschrauben','Alle Motorschrauben sind fest.','Eine Motorschraube ist locker, der Motor wackelt.'],['Akku außen','Der Akku sitzt fest im Strap, die Hülle ist unbeschädigt.','Der Akku ist aufgebläht.'],['Zellenspannung','Alle Zellen liegen nah beieinander.','Eine Zelle weicht stark von den anderen ab.'],['Antennen','Videoantenne und Empfängerantenne sitzen fest.','Die Empfängerantenne ist abgeknickt.'],['Failsafe','Beim Test ohne Props stoppen die Motoren, sobald der Sender aus ist.','Failsafe ist nicht eingerichtet, die Motoren laufen weiter.'],['Kabel und Lötstellen','Kabel sauber verlegt, Lötstellen glänzen.','Ein Motorkabel scheuert am Frame, die Isolierung ist durchgescheuert.'],['Arm-Schalter','Der Arm-Schalter steht beim Einschalten auf Aus.','Der Arm-Schalter steht schon auf An.'],['Startplatz','Freie Fläche, keine Personen in der Nähe.','Spaziergänger laufen nahe am Startplatz.'],['Videosender','Der Videosender hängt mit Antenne am Copter.','Der Videosender ist ohne Antenne eingeschaltet.']];
+function pfNew(){
+  const pick=shuf(PFI.map((_,i)=>i)).slice(0,8),bad=new Set(shuf(pick).slice(0,3));
+  pf={items:pick.map(i=>({i,bad:bad.has(i),seen:false,mark:''})),msg:'',done:false};
+}
+function pfHtml(){
+  if(!pf) pfNew();
+  const rows=pf.items.map((it,k)=>{
+    const p=PFI[it.i];
+    const res=pf.done?` <small>${it.mark===(it.bad?'bad':'ok')?'Richtig':'Falsch bewertet'}</small>`:'';
+    const ctl=!it.seen?`<button class='ghost' data-act='pfSee' data-id='${k}'>Ansehen</button>`:(pf.done?'':`<span class='row'><button class='ghost${it.mark==='ok'?' sel':''}' data-act='pfMark' data-id='${k}' data-v='ok'>In Ordnung</button><button class='ghost${it.mark==='bad'?' sel':''}' data-act='pfMark' data-id='${k}' data-v='bad'>Problem</button></span>`);
+    return `<li><div class='grow'><b>${p[0]}</b>${res}${it.seen?`<br><small>${esc(it.bad?p[2]:p[1])}</small>`:''}</div>${ctl}</li>`;
+  }).join('');
+  return `<ul class='list' style='margin-top:0'>${rows}</ul>${pf.msg?`<p class='msg'>${esc(pf.msg)}</p>`:''}<div class='row'>${pf.done?'':`<button class='primary' data-act='pfGo'>Startfreigabe erteilen</button>`}<button class='ghost' data-act='pfReset'>Neue Runde</button></div>`;
+}
+const BDT={clean:['Sauber','Glatter Verlauf ohne auffälliges Rauschen oder Schwingen. So sieht ein gesunder Flug aus.'],noise:['Rauschen','Das Signal zittert dauerhaft und unregelmäßig um den Verlauf. Typisch für schwache Filter, beschädigte Props oder Motorlager.'],osc:['Oszillation','Eine regelmäßige, deutlich sichtbare Schwingung, die nur langsam abklingt. Meist sind P oder D zu hoch.'],wash:['Propwash','Kurze Schwingungsstöße direkt nach schnellen Bewegungen, die schnell abklingen. Hilfreich: D-Anteil, Dynamic Idle und Filter prüfen.'],vib:['Vibration','Eine gleichmäßige, feine Schwingung über den ganzen Flug. Oft Props, Motoren oder Frame: wuchten, Schrauben prüfen, Dämpfer.']};
+function bdNew(){const seq=shuf(Object.keys(BDT));bd={i:0,score:0,seq,cur:seq[0],seed:Math.floor(Math.random()*1e9),answered:false,msg:'',done:false};}
+function bdGen(type,seed){
+  let s=seed;const rnd=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296-.5;};
+  const ph=rnd()*6,t0=.3+Math.abs(rnd())*.3,e1=.2+Math.abs(rnd())*.1,e2=.6+Math.abs(rnd())*.1,out=[];
+  for(let k=0;k<500;k++){
+    const t=k*.002;let v=60*Math.sin(2*Math.PI*1.2*t+ph)+3*rnd();
+    if(type==='noise') v+=28*rnd();
+    if(type==='osc'&&t>t0) v+=38*Math.exp(-(t-t0)/.8)*Math.sin(2*Math.PI*24*(t-t0));
+    if(type==='wash'){[e1,e2].forEach(e=>{if(t>e) v+=48*Math.exp(-(t-e)/.07)*Math.sin(2*Math.PI*20*(t-e));});}
+    if(type==='vib') v+=10*Math.sin(2*Math.PI*70*t);
+    if(type==='clean') v+=2*rnd();
+    out.push(v);
+  }
+  return out;
+}
+function bdHtml(){
+  if(!bd) bdNew();
+  const g=bd;
+  if(g.done) return `<p class='msg'>Fertig: ${g.score/20} von 5 richtig, ${g.score} Punkte.</p><button class='primary' data-act='bdReset'>Neu starten</button>`;
+  const pts=bdGen(g.cur,g.seed).map((v,k)=>(k/500*600).toFixed(1)+','+(80-Math.max(-130,Math.min(130,v))/130*80).toFixed(1)).join(' ');
+  return `<p class='muted'>Runde ${g.i+1} von 5. Was zeigt dieses Gyro-Signal? Punkte: ${g.score}</p>
+  <svg viewBox='0 0 600 160' class='chart' role='img' aria-label='Gyro-Signal'><line x1='0' x2='600' y1='80' y2='80' stroke='#86a093' opacity='.3'/><polyline points='${pts}' fill='none' stroke='#3ddc84' stroke-width='1.2'/></svg>
+  <div class='row' style='margin-top:.8rem'>${Object.keys(BDT).map(k=>`<button class='ghost' data-act='bdAns' data-id='${k}'${g.answered?' disabled':''}>${BDT[k][0]}</button>`).join('')}</div>
+  ${g.msg?`<p class='msg'>${esc(g.msg)}</p>`:''}${g.answered?`<button class='primary' data-act='bdNext'>${g.i<4?'Nächste Runde':'Ergebnis'}</button>`:''}`;
+}
+let tutSel=null,pidV={P:30,I:20,D:10},mt=null,bt=0;
+const PNZ=(()=>{let s=7;return Array.from({length:500},()=>{s=(s*1664525+1013904223)%4294967296;return (s/4294967296-.5)*24;});})();
+function setBest(k,v){state.best=state.best||{};if(v>(state.best[k]||0)){state.best[k]=v;clearTimeout(bt);bt=setTimeout(save,800);}}
+function tutStart(){if(tutSel==='solder') solderStart();}
+function tutHtml(n){
+  const back="<p><button class='ghost' data-act='tutBack'>Alle Tutorials</button></p>";
+  if(tutSel==='solder') return back+solderHtml(n);
+  if(tutSel==='pid') return back+"<h1>PID-Simulator</h1><p class='lead'>Drehe an P, I und D und sieh live, wie der Copter auf einen Stick-Sprung und eine Windböe reagiert. Ziel: 85 Punkte oder mehr.</p>"+n+"<div class='panel'>"+pidHtml()+'</div>';
+  if(tutSel==='motor') return back+"<h1>Motor-Reihenfolge</h1><p class='lead'>Ordne jedem Motor die Nummer und die Drehrichtung zu.</p>"+n+"<div class='panel'>"+mtHtml()+'</div>';
+  if(tutSel==='pre') return back+`<h1>Preflight-Check</h1><p class='lead'>Sieh dir jeden Punkt an und entscheide: In Ordnung oder Problem. Mehrere Fehler sind versteckt.</p>${n}<div class='panel'>${pfHtml()}</div>`;
+  if(tutSel==='bbd') return back+`<h1>Blackbox-Detektiv</h1><p class='lead'>Erkenne an der Gyro-Kurve, was mit dem Copter los ist. Fünf Runden, jede Fehlerart kommt einmal vor.</p>${n}<div class='panel'>${bdHtml()}</div>`;
+  const T=[['solder','Löten: ESC und FC','Pixel-Spiel: Lötstellen sauber setzen, ohne Pads zu verbrennen.'],['pid','PID-Simulator','Drehe an P, I und D und sieh live, wie der Copter reagiert.'],['motor','Motor-Reihenfolge','Ordne Motoren und Drehrichtungen dem Quad zu.'],['pre','Preflight-Check','Finde die Fehler am Copter, bevor du losfliegst.'],['bbd','Blackbox-Detektiv','Erkenne Rauschen, Oszillation, Propwash und Vibration im Gyro-Signal.']];
+  return `<h1>Tutorials</h1><p class='lead'>Lerne FPV mit kleinen Spielen.</p>${n}<div class='tiles'>${T.map(([id,t,d])=>`<button class='panel tile' data-act='tutOpen' data-id='${id}'><div><h3>${t}</h3><div class='meta'>${state.best&&state.best[id]?'Bestwert: '+state.best[id]:'Noch nicht gespielt'}</div><p>${d}</p></div><span class='go'>Starten</span></button>`).join('')}</div>`;
+}
+function pidSim(P,I,D,noise){
+  const Kp=P/3,Ki=I*.8,Kd=D/50,Tm=.06,dt=.004;let w=0,m=0,ie=0;const W=[],M=[];
+  for(let k=0;k<500;k++){
+    const t=k*dt,sp=t>=.1?1:0,d=(t>=.8&&t<1.3)?-6:0,e=sp-w;
+    if(Math.abs(e)<.3) ie+=e*dt;
+    const u=Kp*e+Ki*ie-Kd*(m+d+(noise?PNZ[k]:0));
+    m+=(u-m)/Tm*dt;w+=(m+d)*dt;W.push(w);M.push(m);
+  }
+  return {W,M};
+}
+function pidEval(){
+  const {P,I,D}=pidV,a=pidSim(P,I,D,0),b=pidSim(P,I,D,1);
+  let os=0;for(let k=0;k<200;k++) os=Math.max(os,a.W[k]-1);
+  let rise=2;for(let k=0;k<500;k++) if(a.W[k]>=.9){rise=k*.004-.1;break;}
+  let eg=0;for(let k=200;k<500;k++) eg+=Math.abs(1-a.W[k]);eg/=300;
+  let nz=0;for(let k=0;k<500;k++) nz+=(b.M[k]-a.M[k])**2;nz=Math.sqrt(nz/500);
+  const raw=100-Math.max(0,os-.08)*150-Math.max(0,rise-.2)*120-eg*200-Math.max(0,nz-.6)*30;
+  return {a,b,os,rise,eg,nz,sc:Math.min(100,Math.max(0,Math.round(raw/.85)))};
+}
+function pidChart(){
+  const r=pidEval(),W=600,H=190,H2=90;
+  const px=k=>k/500*W,py=v=>Math.max(0,Math.min(H,H-(v+.3)/2.1*H)),pm=v=>Math.max(0,Math.min(H2,H2/2-v/25*(H2/2)));
+  const line=(arr,f,c,sw)=>`<polyline points='${arr.map((v,k)=>px(k).toFixed(1)+','+f(v).toFixed(1)).join(' ')}' fill='none' stroke='${c}' stroke-width='${sw}'/>`;
+  const sp=Array.from({length:500},(_,k)=>k*.004>=.1?1:0);
+  return {r,html:`<svg viewBox='0 0 600 190' class='chart' role='img' aria-label='Gyro folgt dem Sollwert'><rect x='${.8/2*W}' y='0' width='${.5/2*W}' height='${H}' fill='#86a093' opacity='.15'/>${line(sp,py,'#86a093',1)}${line(r.a.W,py,'#3ddc84',2)}</svg><small>Gyro (grün) folgt dem Sollwert (grau). Der helle Streifen ist eine Windböe.</small><svg viewBox='0 0 600 90' class='chart' role='img' aria-label='Motorausgang'>${line(r.b.M,pm,'#f2c94c',1)}</svg><small>Motorausgang (gelb). Je wilder die Linie, desto heißer die Motoren.</small>`};
+}
+function pidStats(r){
+  const tip=r.os>.08?'Zu viel Überschwingen: weniger I oder mehr D.':r.rise>.2?'Zu träge: P erhöhen.':r.nz>.6?'Motoren zu unruhig: D senken.':r.eg>.12?'Die Böe wird schlecht ausgeglichen: I erhöhen.':'Sieht gut aus.';
+  const st=(l,v)=>`<div class='stat'><small>${l}</small><strong>${v}</strong></div>`;
+  return `<div class='stats'>${st('Überschwingen',Math.round(r.os*100)+' %')}${st('Anstiegszeit',Math.round(r.rise*1000)+' ms')}${st('Böen-Abweichung',Math.round(r.eg*100)+' %')}${st('Motor-Rauschen',r.nz.toFixed(1))}${st('Punkte',r.sc)}</div><p class='msg'>${tip}</p>`;
+}
+function pidHtml(){
+  const c=pidChart(),sl=(id,l,max,tip)=>`<label>${l}: <b id='${id}v'>${pidV[id.slice(3)]}</b><input id='${id}' type='range' min='0' max='${max}' value='${pidV[id.slice(3)]}'><small>${tip}</small></label>`;
+  return `<div class='fg'>${sl('pidP','P',120,'Wie stark der Copter dem Stick folgt.')}${sl('pidI','I',150,'Hält den Kurs gegen Wind und Windböen.')}${sl('pidD','D',100,'Dämpft das Überschwingen, macht aber Motorrauschen.')}</div><div id='pidOut'>${c.html}${pidStats(c.r)}</div>`;
+}
+function pidDraw(){const c=pidChart();$('pidOut').innerHTML=c.html+pidStats(c.r);setBest('pid',c.r.sc);}
+const MP=[['FL','Vorne links'],['FR','Vorne rechts'],['RL','Hinten links'],['RR','Hinten rechts']];
+const MANS={RR:[1,'CCW'],FR:[2,'CW'],RL:[3,'CW'],FL:[4,'CCW']};
+function mtHtml(){
+  if(!mt) mt={n:{FL:0,FR:0,RL:0,RR:0},d:{FL:'',FR:'',RL:'',RR:''},tries:0,msg:'Weise jedem Motor Nummer und Drehrichtung zu und klicke dann auf Prüfen.'};
+  const cell=k=>{const p=MP.find(x=>x[0]===k);return `<div class='mcell'><b>${p[1]}</b><button class='ghost' data-act='mtNum' data-id='${k}'>Motor ${mt.n[k]||'?'}</button><button class='ghost' data-act='mtDir' data-id='${k}'>${mt.d[k]==='CW'?'Im Uhrzeigersinn':mt.d[k]==='CCW'?'Gegen den Uhrzeigersinn':'Drehrichtung?'}</button></div>`;};
+  return `<p class='muted'>Ansicht von oben, die Kamera zeigt nach vorne. Quad X mit der Betaflight-Standardbelegung.</p>
+  <div class='quad'>${cell('FL')}<div class='qlab'>Vorne</div>${cell('FR')}<div></div><div class='qbody'>Quad X</div><div></div>${cell('RL')}<div class='qlab'>Hinten</div>${cell('RR')}</div>
+  <p class='msg'>${esc(mt.msg)}</p>
+  <div class='row'><button class='primary' data-act='mtCheck'>Prüfen</button><button class='ghost' data-act='mtReset'>Neu starten</button></div>
+  <ul class='list'><li>Im Betaflight Configurator im Reiter Motoren prüfen, immer ohne Props.</li></ul>`;
+}
+let SG=null,sgRaf=0,sgx=null;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PADS=[
+ {id:'BAT+',t:'Akku Plus, rotes Kabel',x:36,y:46,wx:8,wy:46,c:'#e5483a'},
+ {id:'BAT-',t:'Akku Minus, schwarzes Kabel',x:36,y:72,wx:8,wy:72,c:'#6a737a'},
+ {id:'Motor A',t:'Motorkabel 1 von 3',x:98,y:44,wx:88,wy:8,c:'#f2c94c'},
+ {id:'Motor B',t:'Motorkabel 2 von 3',x:98,y:64,wx:100,wy:8,c:'#5ec8d8'},
+ {id:'Motor C',t:'Motorkabel 3 von 3',x:98,y:84,wx:112,wy:8,c:'#c58bf2'},
+ {id:'FC GND',t:'Masse, schwarzes Kabel',x:144,y:50,wx:108,wy:102,c:'#6a737a'},
+ {id:'FC 5V',t:'5 Volt, rotes Kabel',x:144,y:72,wx:108,wy:110,c:'#e5483a'},
+ {id:'FC Signal',t:'Signal, grünes Kabel',x:144,y:94,wx:108,wy:118,c:'#3ddc84'}
+];
+function solderHtml(n){
+  return `<h1>Tutorials</h1><p class='lead'>Lerne FPV mit kleinen Spielen. Los geht es mit dem Löten an ESC und Flight Controller.</p>${n}
+  <div class='panel'><h3 style='margin-bottom:.8rem'>Löten: ESC und FC</h3><canvas id='sg' class='sg' width='240' height='150' aria-label='Platine mit ESC und Flight Controller'></canvas>
+  <div class='row'><b id='sgStage'></b><span id='sgNext' class='grow'></span><b id='sgScore'></b></div>
+  <p id='sgMsg' class='msg'></p><button class='ghost' data-act='sgReset'>Neu starten</button></div>
+  <div class='panel'><h3>So geht es in echt</h3><ul class='list'>
+  <li>Akku abgesteckt, Props ab, gut lüften. Lötdämpfe nicht einatmen.</li>
+  <li>Kolben auf etwa 350 bis 380 °C bei bleifreiem Lot, bei bleihaltigem Lot etwa 320 bis 350 °C.</li>
+  <li>Pad und Kabelende zuerst verzinnen.</li>
+  <li>Kolbenspitze gleichzeitig an Pad und Kabel halten, das Lot an die heiße Stelle geben, nicht an die Spitze.</li>
+  <li>Meist reichen 1 bis 3 Sekunden. Zu lange Hitze löst das Pad vom Board.</li>
+  <li>Glänzend und glatt ist gut. Matt und körnig ist eine kalte Lötstelle.</li></ul></div>`;
+}
+function sgUi(){
+  const g=SG,nx=g.done.findIndex(d=>!d),cnt=g.done.filter(Boolean).length,sc=Math.max(0,cnt*100-g.cold*10-g.burn*50);
+  const set=(id,t)=>{const e=$(id);if(e) e.textContent=t;};
+  set('sgStage',nx<0?'Fertig':nx<2?'1/3 Akku-Kabel':nx<5?'2/3 Motor-Kabel':'3/3 FC-Kabel');
+  set('sgNext',nx<0?'':'Nächste Lötstelle: '+PADS[nx].id+', '+PADS[nx].t);
+  set('sgScore',sc+' Punkte');if(nx<0) setBest('solder',sc);
+  set('sgMsg',nx<0?(g.burn===0&&g.cold<=1?'Alles sauber gelötet. Drei Sterne!':g.burn<=1?'Fertig. Zwei Sterne, gut gemacht.':'Fertig. Ein Stern, übe die Hitzedauer noch mal.'):g.msg);
+}
+function sgEnd(){
+  const g=SG;if(!g||!g.hold) return;g.hold=false;
+  const d=(performance.now()-g.t0)/1000,nx=g.done.findIndex(v=>!v),p=PADS[nx];
+  if(d<0.8){g.cold++;g.msg='Kalte Lötstelle: Das Pad war noch nicht heiß genug. Halte länger drauf.';}
+  else if(d<=2){g.done[nx]=true;g.msg='Sauber! Glänzende Lötstelle an '+p.id+'.';}
+  else{g.burn++;g.burnt={i:nx,t:performance.now()};g.msg='Zu lange erhitzt: Das Pad hätte sich abgelöst. Versuch es noch mal, diesmal kürzer.';}
+  sgUi();
+}
+function solderStart(){
+  if(!SG) SG={done:PADS.map(()=>false),hold:false,t0:0,cold:0,burn:0,burnt:null,msg:'Halte die Maustaste (oder den Finger) auf dem blinkenden Pad gedrückt und lass los, wenn der Balken grün ist.'};
+  const cv=$('sg');sgx=cv.getContext('2d');
+  cv.onpointerdown=e=>{
+    const nx=SG.done.findIndex(d=>!d);if(nx<0) return;
+    const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*240,y=(e.clientY-r.top)/r.height*150,p=PADS[nx];
+    if(Math.abs(x-p.x)<=11&&Math.abs(y-p.y)<=11){SG.hold=true;SG.t0=performance.now();cv.setPointerCapture(e.pointerId);}
+  };
+  cv.onpointerup=sgEnd;cv.onpointercancel=sgEnd;
+  sgUi();cancelAnimationFrame(sgRaf);sgRaf=requestAnimationFrame(sgLoop);
+}
+function sgLoop(){
+  if(view!=='solder'||!$('sg')) return;
+  if(SG.hold&&performance.now()-SG.t0>3000) sgEnd();
+  sgDraw();sgRaf=requestAnimationFrame(sgLoop);
+}
+function sgPx(x,y,w,h,c){sgx.fillStyle=c;sgx.fillRect(Math.round(x),Math.round(y),w,h);}
+function sgLine(x0,y0,x1,y1,c,w){const n=Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0));for(let i=0;i<=n;i++) sgPx(x0+(x1-x0)*i/n-w/2,y0+(y1-y0)*i/n-w/2,w,w,c);}
+function sgDraw(){
+  const g=SG,now=performance.now(),nx=g.done.findIndex(d=>!d);
+  sgPx(0,0,240,150,'#07100b');
+  sgPx(28,28,76,94,'#102319');sgPx(29,29,74,92,'#173326');sgPx(50,62,30,28,'#0d1210');sgPx(54,66,22,20,'#222b28');
+  sgPx(136,28,80,94,'#102319');sgPx(137,29,78,92,'#1a2f3a');sgPx(160,58,32,32,'#0d1210');sgPx(166,64,20,20,'#222b28');
+  PADS.forEach((p,i)=>{if(g.done[i]) sgLine(p.wx,p.wy,p.x,p.y,p.c,2);});
+  if(nx>=0) sgLine(PADS[nx].wx,PADS[nx].wy,PADS[nx].x,PADS[nx].y,'#2b3a32',1);
+  PADS.forEach((p,i)=>{
+    sgPx(p.wx-3,p.wy-3,6,6,p.c);
+    const burnt=g.burnt&&g.burnt.i===i&&now-g.burnt.t<1500;
+    sgPx(p.x-4,p.y-4,8,8,burnt?'#3a2a20':'#d9b44a');
+    if(g.done[i]){sgPx(p.x-5,p.y-5,10,10,'#aeb6ba');sgPx(p.x-3,p.y-4,5,3,'#eef2f3');}
+  });
+  if(nx>=0){
+    const p=PADS[nx];
+    if(RM||Math.floor(now/350)%2===0){sgPx(p.x-8,p.y-8,16,2,'#fff');sgPx(p.x-8,p.y+6,16,2,'#fff');sgPx(p.x-8,p.y-8,2,16,'#fff');sgPx(p.x+6,p.y-8,2,16,'#fff');}
+    if(g.hold){sgLine(p.x+4,p.y-4,p.x+34,p.y-34,'#b7bcc0',3);sgLine(p.x,p.y,p.x+5,p.y-5,'#ff8a3d',3);}
+  }
+  sgPx(20,134,200,8,'#0a0f0c');sgPx(20,134,53,8,'#3b6ea5');sgPx(73,134,80,8,'#2f9c5f');sgPx(153,134,67,8,'#a8392d');
+  if(g.hold){const d=Math.min(3,(now-g.t0)/1000);sgPx(20+d/3*200-1,130,3,16,'#fff');}
+}
+const AX=['roll','pitch','yaw'],TERMS=[['p','P'],['i','I'],['d','D'],['f','FF']],TL={p:'P',i:'I',d:'D',f:'FF'};
+const SYM=[
+ {n:'Propwash (Wackeln nach Sturzflug oder Kurvenausgang)',why:'Oft zu wenig D oder zu stark gefilterte D-Anteile.',chg:[['d',['roll','pitch'],8]],tips:['Props und Motorschrauben auf Spiel prüfen.','Dynamic Idle in Betaflight aktivieren, falls noch aus.','Danach die Motortemperatur prüfen.']},
+ {n:'Bounceback (Überschwingen nach dem Stick-Stopp)',why:'P ist im Verhältnis zu D zu hoch.',chg:[['p',['roll','pitch'],-8]],tips:['Bleibt es: D zusätzlich um etwa 5 % anheben.','Frame-Steifigkeit und Akku-Spannungsabfall prüfen.']},
+ {n:'Schnelles Zittern oder Oszillation',why:'P oder D zu hoch, oder zu viel Rauschen im Gyro.',chg:[['p',['roll','pitch'],-10],['d',['roll','pitch'],-5]],tips:['Blackbox-Log aufnehmen und im Analyzer den Gyro-Verlauf ansehen.','Vibrationen prüfen: Props, Motoren, Dämpfer.']},
+ {n:'Heiße Motoren nach dem Flug',why:'D-Anteil zu hoch oder zu wenig Filterung.',chg:[['d',['roll','pitch'],-8]],tips:['Zuerst Props wuchten und Motorlager prüfen.','Erst weiter nachregeln, wenn die Motoren danach nicht kühler werden.']},
+ {n:'Träge oder schwammiges Gefühl',why:'P oder Feedforward zu niedrig.',chg:[['p',['roll','pitch'],8],['f',['roll','pitch'],10]],tips:['Auch Rates und Stick-Einstellungen am Sender prüfen.','Nach der Änderung auf Rauschen und Motortemperatur achten.']},
+ {n:'Yaw wackelt oder driftet',why:'Yaw-P passt nicht zum Copter.',chg:[['p',['yaw'],-8]],tips:['Dreht der Copter träge, stattdessen Yaw-P anheben.','Motor-Ausrichtung und Prop-Drehrichtung prüfen.']}
+];
+const bfOf=c=>c.bf||(c.bf={});
+function selCopter(){if(!state.copters.find(c=>c.id===bfSel)) bfSel=state.copters[0]?state.copters[0].id:null;return state.copters.find(c=>c.id===bfSel);}
+function copterSelect(){return `<label>Copter<select id='bfSel'>${state.copters.map(c=>`<option value='${c.id}'${c.id===bfSel?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`;}
+function parseDump(c,t){
+  const b=bfOf(c);b.pids=b.pids||{};let n=0;
+  const v=t.match(/Betaflight\s*\/\s*\S+\s*\(\S+\)\s*(\d+\.\d+\.\d+)/);if(v){b.version=v[1];n++;}
+  const bn=t.match(/board_name\s+(\S+)/);if(bn){b.board=bn[1];n++;}
+  for(const m of t.matchAll(/^set\s+(\w+)\s*=\s*(\S+)/gm)){
+    const k=m[1],val=m[2],pm=k.match(/^([pidf])_(roll|pitch|yaw)$/);
+    if(pm){(b.pids[pm[2]]=b.pids[pm[2]]||{})[pm[1]]=val;n++;}
+    else if(k==='gyro_lpf1_static_hz'){b.gyroLpf=val;n++;}
+    else if(k==='dterm_lpf1_static_hz'){b.dtermLpf=val;n++;}
+  }
+  return n;
+}
+function bfHtml(n){
+  const head='<h1>Betaflight</h1><p class="lead">Hinterlege die Einstellungen deiner Flight Controller pro Copter.</p>'+n;
+  const c=selCopter();
+  if(!c) return head+'<div class="panel empty">Lege zuerst in der Garage einen Copter an.</div>';
+  const b=c.bf||{},p=b.pids||{};
+  return head+`<div class='panel'>${copterSelect()}
+  <div class='fg'><label>Betaflight-Version<input id='bfVer' value='${esc(b.version)}' placeholder='z. B. 4.5.1'></label>
+  <label>Board / Target<input id='bfBoard' value='${esc(b.board)}' placeholder='z. B. SPEEDYBEEF405V4'></label>
+  <label>Gyro-Filter LPF1 (Hz)<input id='bfGyro' type='number' value='${esc(b.gyroLpf)}'></label>
+  <label>D-Term-Filter LPF1 (Hz)<input id='bfDterm' type='number' value='${esc(b.dtermLpf)}'></label></div>
+  <table class='pid'><tr><th></th>${TERMS.map(t=>`<th>${t[1]}</th>`).join('')}</tr>
+  ${AX.map(a=>`<tr><th>${a[0].toUpperCase()+a.slice(1)}</th>${TERMS.map(t=>`<td><input id='pid_${t[0]}_${a}' type='number' value='${esc((p[a]||{})[t[0]])}'></td>`).join('')}</tr>`).join('')}</table>
+  <label>Notizen<input id='bfNotes' value='${esc(b.notes)}'></label>
+  <button class='primary' data-act='saveBf'>Einstellungen speichern</button></div>
+  <div class='panel'><h3>Aus CLI-Dump einlesen</h3><p class='muted'>Im Betaflight Configurator unter CLI den Befehl <span class='mono'>diff all</span> ausführen, die Ausgabe kopieren und hier einfügen. Werte auf Standard fehlen im Dump und musst du von Hand ergänzen.</p>
+  <textarea id='bfDump' rows='5' placeholder='# Betaflight / STM32 ... 4.5.1'></textarea>
+  <button class='ghost' data-act='parseDump'>Einlesen</button></div>`;
+}
+function tuneProposal(c,s){return s.chg.flatMap(([t,axes,pct])=>axes.map(a=>{const cur=parseFloat((((c.bf||{}).pids||{})[a]||{})[t]);return {t,a,pct,cur,next:isNaN(cur)?null:Math.round(cur*(1+pct/100))};}));}
+function tuneHtml(n){
+  const head='<h1>PID Tune</h1><p class="lead">Wähle, was dir am Copter auffällt, und sieh Ansatzpunkte für deine PIDs.</p>'+n;
+  const c=selCopter();
+  if(!c) return head+'<div class="panel empty">Lege zuerst in der Garage einen Copter an.</div>';
+  const s=SYM[tuneSym],pr=tuneProposal(c,s),has=pr.some(x=>x.next!==null),sg=x=>(x>0?'+':'')+x+' %';
+  return head+`<div class='panel'>${copterSelect()}<label>Was fällt dir auf?<select id='tuneSym'>${SYM.map((x,i)=>`<option value='${i}'${i===tuneSym?' selected':''}>${x.n}</option>`).join('')}</select></label>
+  <p><b>Mögliche Ursache:</b> ${s.why}</p>
+  <table class='pid'><tr><th>Wert</th><th>Aktuell</th><th>Vorschlag</th></tr>${pr.map(x=>`<tr><th>${TL[x.t]} ${x.a}</th><td>${isNaN(x.cur)?'nicht hinterlegt':x.cur}</td><td>${x.next===null?sg(x.pct):x.next+' ('+sg(x.pct)+')'}</td></tr>`).join('')}</table>
+  ${has?"<button class='primary' data-act='applyTune'>Als übernommen speichern</button>":"<p class='muted'>Hinterlege deine PIDs unter Betaflight, dann werden konkrete Werte berechnet.</p>"}
+  <ul class='list'>${s.tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+  <p class='msg'>Das sind allgemeine Richtwerte, keine geprüfte Diagnose. Ändere nur einen Wert in kleinen Schritten, teste im Schwebeflug und prüfe danach die Motortemperatur. Beim Einstellen im Configurator immer Props ab.</p>`;
+}
+
+function homeHtml(){
+  const nc=state.copters.length,np=state.copters.reduce((a,c)=>a+(c.parts||[]).length,0),nbf=state.copters.filter(c=>c.bf).length;
+  const info={
+    garage:[nc+' Copter, '+np+' Komponenten','Lege Copter an und verwalte alle verbauten Teile.'],
+    blackbox:[bb.file||'Noch kein Log geladen','Sieh dir den Gyro-Verlauf aus deinem Blackbox-CSV an.'],
+    betaflight:[nbf+' von '+nc+' Copter hinterlegt','Version, PIDs und Filter pro Copter speichern.'],
+    tune:['Vorschläge für deinen Tune','Wähle ein Problem und bekomme Ansatzpunkte für PID-Änderungen.'],
+    solder:['5 Tutorial-Spiele','Löten, PID, Motoren, Preflight und Blackbox zum Üben.']};
+  const st=(l,v,sm)=>`<div class="stat"><small>${l}</small><strong${sm?' class="sm"':''}>${esc(v)}</strong></div>`;
+  return `<div class="stats">${st('Copter',nc)}${st('Komponenten',np)}${st('Blackbox-Log',bb.file||'Keins',1)}${st('Betaflight',nbf+' hinterlegt',1)}</div>
+  <div class="tiles">${NAV.slice(1).map(([id,l])=>`<button class="panel tile" data-nav="${id}"><div><h3>${l}</h3><div class="meta">${esc(info[id][0])}</div><p>${info[id][1]}</p></div><span class="go">Öffnen</span></button>`).join('')}</div>`;
+}
+
+function copterHtml(c){
+  const open=openId===c.id,ps=c.parts||[],ed=ps.find(p=>p.id===editId)||{};
+  return `<div class="panel"><div class="row head"><h3 class="grow">${esc(c.name)}</h3>
+  <button class="ghost" data-act="toggle" data-id="${c.id}">${open?'Schließen':'Komponenten'}</button>
+  <button class="ghost danger" data-act="delCopter" data-id="${c.id}">${confirmId===c.id?'Wirklich löschen?':'Löschen'}</button>${confirmId===c.id?'<button class="ghost" data-act="cancelDel">Abbrechen</button>':''}</div>
+  <div class="parts">${['Flight Controller','Motoren','ESC','Props'].map(k=>`<div class="part"><small>${k}</small><b>${esc(label(ps.find(p=>p.category===k)))}</b></div>`).join('')}</div>
+  ${open?`<div class="editor"><div class="fg">
+  <label>Kategorie<select id="pCat">${CATS.map(k=>`<option${(ed.category||CATS[0])===k?' selected':''}>${k}</option>`).join('')}<option value="__custom"${ed.category&&!CATS.includes(ed.category)?' selected':''}>Eigene Kategorie …</option></select></label>
+  <label id="pCustomWrap"${ed.category&&!CATS.includes(ed.category)?'':' hidden'}>Eigene Kategorie<input id="pCustom" value="${esc(ed.category&&!CATS.includes(ed.category)?ed.category:'')}" placeholder="z. B. Gimbal, GPS, Buzzer"></label>
+  <label>Hersteller<input id="pBrand" value="${esc(ed.brand)}" placeholder="z. B. T-Motor"></label>
+  <label>Modell<input id="pModel" value="${esc(ed.model)}" placeholder="z. B. F60 Pro V"></label>
+  <label>Notizen<input id="pNotes" value="${esc(ed.notes)}"></label></div>
+  <div class="row"><button class="primary" data-act="savePart" data-id="${c.id}">${editId?'Änderung speichern':'Komponente speichern'}</button>${editId?'<button class="ghost" data-act="cancel">Abbrechen</button>':''}</div>
+  <ul class="list">${ps.length?'':'<li class="muted">Noch keine Komponenten eingetragen.</li>'}
+  ${ps.map(p=>`<li><span><small>${esc(p.category)}</small> <b>${esc(label(p))}</b>${p.notes?` <em>(${esc(p.notes)})</em>`:''}</span>
+  <span><button class="ghost" data-act="editPart" data-id="${p.id}">Bearbeiten</button> <button class="ghost danger" data-act="delPart" data-cid="${c.id}" data-id="${p.id}">${confirmId===p.id?'Wirklich löschen?':'Löschen'}</button>${confirmId===p.id?' <button class="ghost" data-act="cancelDel">Abbrechen</button>':''}</span></li>`).join('')}</ul></div>`:''}</div>`;
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b) return;flash='';
+  if(b.dataset.nav){view=b.dataset.nav;tutSel=null;confirmId=null;render();return;}
+  const a=b.dataset.act,id=b.dataset.id;if(!a) return;
+  if(a!=='delCopter'&&a!=='delPart') confirmId=null;
+  const cop=i=>state.copters.find(c=>c.id===i);
+  if(a==='addCopter'){const v=$('newName').value.trim();if(!v) return;state.copters.unshift({id:uid(),name:v,parts:[]});save();}
+  else if(a==='delCopter'){if(confirmId!==id){confirmId=id;render();return;}confirmId=null;state.copters=state.copters.filter(c=>c.id!==id);save();}
+  else if(a==='toggle'){openId=openId===id?null:id;editId=null;}
+  else if(a==='cancel'){editId=null;}
+  else if(a==='editPart'){editId=id;}
+  else if(a==='delPart'){if(confirmId!==id){confirmId=id;render();return;}confirmId=null;const c=cop(b.dataset.cid);c.parts=c.parts.filter(p=>p.id!==id);save();}
+  else if(a==='cancelDel'){}
+  else if(a==='pfSee'){pf.items[+id].seen=true;}
+  else if(a==='pfMark'){if(!pf.done) pf.items[+id].mark=b.dataset.v;}
+  else if(a==='pfReset'){pf=null;}
+  else if(a==='pfGo'){
+    if(pf.items.some(x=>!x.mark)) pf.msg='Prüfe und bewerte zuerst alle Punkte.';
+    else{
+      let miss=0,fa=0;pf.items.forEach(x=>{if(x.bad&&x.mark==='ok') miss++;if(!x.bad&&x.mark==='bad') fa++;});
+      const sc=Math.max(0,100-miss*25-fa*10);pf.done=true;
+      pf.msg=miss?miss+' Fehler übersehen, damit wäre der Flug gefährlich geworden. '+sc+' Punkte.':fa?'Alle Fehler gefunden, aber '+fa+' Fehlalarm(e). '+sc+' Punkte.':'Perfekt, alle Fehler gefunden. '+sc+' Punkte.';
+      setBest('pre',sc);
+    }
+  }
+  else if(a==='bdAns'){if(!bd.answered){bd.answered=true;const ok=id===bd.cur;if(ok) bd.score+=20;bd.msg=(ok?'Richtig! ':'Nicht ganz, das war '+BDT[bd.cur][0]+'. ')+BDT[bd.cur][1];}}
+  else if(a==='bdNext'){if(bd.i<4){bd.i++;bd.cur=bd.seq[bd.i];bd.seed=Math.floor(Math.random()*1e9);bd.answered=false;bd.msg='';}else{bd.done=true;setBest('bbd',bd.score);}}
+  else if(a==='bdReset'){bd=null;}
+  else if(a==='tutOpen'){tutSel=id;}
+  else if(a==='tutBack'){tutSel=null;}
+  else if(a==='mtNum'){mt.n[id]=(mt.n[id]+1)%5;}
+  else if(a==='mtDir'){mt.d[id]=mt.d[id]===''?'CW':mt.d[id]==='CW'?'CCW':'';}
+  else if(a==='mtReset'){mt=null;}
+  else if(a==='mtCheck'){
+    let ok=0;MP.forEach(([k])=>{if(mt.n[k]===MANS[k][0]) ok++;if(mt.d[k]===MANS[k][1]) ok++;});
+    mt.tries++;
+    if(ok===8){const sc=Math.max(40,100-(mt.tries-1)*15);mt.msg='Alles richtig! '+sc+' Punkte.';setBest('motor',sc);}
+    else mt.msg=ok+' von 8 richtig. Tipp: Motor 1 sitzt hinten rechts, danach zählt es nach vorne rechts. Nebeneinander liegende Motoren drehen gegensätzlich, diagonale gleich.';
+  }
+  else if(a==='sgReset'){SG=null;}
+  else if(a==='saveBf'){const c=selCopter();if(c){const b=bfOf(c);b.version=$('bfVer').value.trim();b.board=$('bfBoard').value.trim();b.gyroLpf=$('bfGyro').value;b.dtermLpf=$('bfDterm').value;b.notes=$('bfNotes').value.trim();b.pids={};AX.forEach(ax=>{b.pids[ax]={};TERMS.forEach(([t])=>{b.pids[ax][t]=$('pid_'+t+'_'+ax).value;});});flash='Einstellungen gespeichert.';save();}}
+  else if(a==='parseDump'){const c=selCopter();const k=c?parseDump(c,$('bfDump').value):0;flash=k?k+' Werte eingelesen und gespeichert.':'Nichts erkannt. Nutze die Ausgabe von diff all.';if(k) save();}
+  else if(a==='applyTune'){const c=selCopter();tuneProposal(c,SYM[tuneSym]).forEach(x=>{if(x.next!==null) c.bf.pids[x.a][x.t]=String(x.next);});flash='Neue Werte gespeichert. Trage sie auch im Configurator ein.';save();}
+  else if(a==='savePart'){
+    const c=cop(id);c.parts=c.parts||[];
+    const d={category:$('pCat').value==='__custom'?($('pCustom').value.trim()||'Sonstiges'):$('pCat').value,brand:$('pBrand').value.trim(),model:$('pModel').value.trim(),notes:$('pNotes').value.trim()};
+    if(editId) Object.assign(c.parts.find(p=>p.id===editId),d);else c.parts.push({id:uid(),...d});
+    editId=null;save();
+  }
+  render();
+});
+
+document.addEventListener('change',async e=>{
+  if(e.target.id==='bfSel'){bfSel=e.target.value;render();return;}
+  if(e.target.id==='tuneSym'){tuneSym=+e.target.value;render();return;}
+  if(e.target.id==='pCat'){$('pCustomWrap').hidden=e.target.value!=='__custom';return;}
+  if(e.target.id!=='bbFile') return;
+  const f=e.target.files[0];if(!f) return;
+  bb={file:f.name,series:[],msg:''};
+  const lines=(await f.text()).split(/\r?\n/),h=lines.findIndex(l=>l.includes('gyroADC'));
+  if(h<0){bb.msg='Keine Gyro-Spalten gefunden. Exportiere das Log mit dem Blackbox Explorer oder blackbox_decode als CSV.';render();return;}
+  const head=lines[h].split(',').map(s=>s.trim());
+  const cols=head.map((n,i)=>({n,i})).filter(c=>/^gyroADC\[\d\]$/.test(c.n));
+  const rows=lines.slice(h+1).filter(Boolean),step=Math.max(1,Math.floor(rows.length/1200));
+  bb.series=cols.map(c=>({name:c.n,values:rows.filter((_,k)=>k%step===0).map(r=>parseFloat(r.split(',')[c.i])).filter(v=>!isNaN(v))}));
+  render();
+});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='pidP'||id==='pidI'||id==='pidD'){pidV[id.slice(3)]=+e.target.value;$(id+'v').textContent=e.target.value;pidDraw();}});
+render();init();
+</script>
+</body>
+</html>
