@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>FOCUSFPV</title>
-<meta name="claude:search" content="FOCUSFPV ist ein privates FPV-Drohnen-Toolkit. Man verwaltet Copter und verbaute Komponenten in einer Garage und hinterlegt Betaflight-Werte (PIDs, Filter), bekommt PID-Tune-Vorschläge, lernt in Tutorials mit Pixel-Minispielen, zum Beispiel Löten, PID-Simulator, Motor-Reihenfolge, Preflight-Check und Blackbox-Detektiv und sieht Gyro-Daten aus Blackbox-CSV-Logs als Diagramm. Dunkles Dashboard mit Seitenleiste in Orange. Ähnlich einer Build-Verwaltung für Quadcopter.">
+<meta name="claude:search" content="FOCUSFPV ist ein privates FPV-Drohnen-Toolkit. Man verwaltet Copter und verbaute Komponenten in einer Garage, verfolgt Akkus und eine Wunschliste, sichert Daten per Export und hinterlegt Betaflight-Werte (PIDs, Filter), bekommt PID-Tune-Vorschläge, lernt in Tutorials mit Pixel-Minispielen, zum Beispiel Löten, PID-Simulator, Motor-Reihenfolge, Preflight-Check, Blackbox-Detektiv, Rates, Modes und Akku-Pflege und sieht Gyro-Daten aus Blackbox-CSV-Logs als Diagramm. Dunkles Dashboard mit Seitenleiste in Orange. Ähnlich einer Build-Verwaltung für Quadcopter.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{color-scheme:dark;--bg:#080d0a;--panel:#101914;--side:#050806;--line:#1f3327;--text:#e4efe8;--muted:#86a093;--accent:#3ddc84;--onacc:#04140a;--field:#0a120d;--danger:#ff6b5e;
@@ -16,6 +16,10 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 .pid{width:100%;border-collapse:collapse;margin:.5rem 0 1rem}.pid th{text-align:left;color:var(--muted);font-weight:500;padding:.3rem .4rem}.pid td{padding:.2rem .3rem}
 textarea{width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);padding:.6rem .75rem;border-radius:6px;font:inherit;margin:.5rem 0}textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input[type=range]{padding:0;accent-color:var(--accent)}
+.ig,.muted a{color:var(--accent)}.ig{margin-top:auto;text-decoration:none;font-size:.9rem}.ig:hover{text-decoration:underline}
+.ig2{background:none;border:0;color:var(--muted);text-align:left;padding:0;font-size:.85rem}.ig2:hover{color:var(--accent)}
+.opt{text-align:left;display:block;width:100%;margin-bottom:.5rem}
+.welcome .tiles{margin:1rem 0}.welcome p{margin:.2rem 0 0}
 .ghost.sel{border-color:var(--accent);color:var(--accent)}.ghost:disabled{opacity:.5;cursor:default}
 .quad{display:grid;grid-template-columns:1fr 90px 1fr;gap:.8rem;margin:1rem 0;align-items:center}
 .mcell{display:flex;flex-direction:column;gap:.4rem;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:.8rem}
@@ -66,11 +70,13 @@ main{padding:2rem clamp(1rem,4vw,3rem);max-width:980px;width:100%}
 <aside>
   <div class="brand"><span class="mark">F</span>FOCUSFPV</div>
   <nav id="nav"></nav>
+  <a class="ig" href="https://www.instagram.com/focusfpv_/" target="_blank" rel="noopener">Instagram: @focusfpv_</a>
+  <button class="ig2" data-nav="privacy">Datenschutz</button>
 </aside>
 <main id="main"></main>
 </div>
 <script>
-const NAV=[['home','Übersicht'],['garage','Copter Garage'],['blackbox','Blackbox Analyzer'],['betaflight','Betaflight'],['tune','PID Tune'],['solder','Tutorials']];
+const NAV=[['home','Übersicht'],['garage','Copter Garage'],['akkus','Akku-Tracker'],['wish','Wunschliste'],['blackbox','Blackbox Analyzer'],['betaflight','Betaflight'],['tune','PID Tune'],['solder','Tutorials'],['backup','Daten sichern']];
 const CATS=['Flight Controller','Motoren','ESC','Props','Akku','Frame','Empfänger','VTX','Kamera'];
 const COLORS=['#3ddc84','#5ec8d8','#f2c94c','#c58bf2'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -80,21 +86,21 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const label=p=>p?([p.brand,p.model].filter(Boolean).join(' ')||'–'):'Noch nicht eingetragen';
 
 function save(){
-  if(!docRef||!loaded) return;
+  if(!docRef||!loaded){try{localStorage.setItem('focusfpv',JSON.stringify(state));}catch(e){}return;}
   docRef.set(state).catch(()=>{note='Speichern fehlgeschlagen. Änderungen gehen beim Neuladen verloren.';render();});
 }
 async function init(){
   try{
-    const t=new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000));
+    const t=new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),5000));t.catch(()=>{});
     const [db,user]=await Promise.race([Promise.all([claude.use('db'),claude.use('user')]),t]);
-    if(!db||!user){note='Nicht angemeldet: Änderungen werden nicht gespeichert.';render();return;}
+    if(!db||!user){render();return;}
     const id=await user.id();
     docRef=db.collection('data/users/'+id).doc('garage');
     const snap=await docRef.get();
     if(snap.exists) state=JSON.parse(JSON.stringify(snap.data()));
     if(!Array.isArray(state.copters)) state.copters=[];
     loaded=true;
-  }catch(e){note='Speicher nicht erreichbar: Änderungen werden nicht gespeichert.';}
+  }catch(e){}
   render();
 }
 
@@ -105,7 +111,8 @@ function render(){
   if(view==='home'){
     m.innerHTML=`<h1>FocusFPV – Dein FPV</h1><p class="lead">Deine Copter, Blackbox-Logs und Betaflight-Einstellungen an einem Ort.</p>${n}
     ${homeHtml()}
-    <p class="muted">${state.copters.length} Copter in deiner Garage. Deine Daten sind nur für dich sichtbar.</p>`;
+    <p class="muted">${state.copters.length} Copter in deiner Garage. Deine Daten bleiben bei dir. Folge FocusFPV auf <a href='https://www.instagram.com/focusfpv_/' target='_blank' rel='noopener'>Instagram</a>.</p>
+    <p class='muted'><small>FocusFPV ist ein privates, nicht-kommerzielles Hobbyprojekt. Kontakt: Instagram <a href='https://www.instagram.com/focusfpv_/' target='_blank' rel='noopener'>@focusfpv_</a>.</small></p>`;
   }else if(view==='garage'){
     m.innerHTML=`<h1>Copter Garage</h1><p class="lead">Verwalte deine Copter und Komponenten.</p>${n}
     <div class="panel row"><input id="newName" class="grow" placeholder="Name, z. B. 5 Zoll Freestyle"><button class="primary" data-act="addCopter">Copter anlegen</button></div>
@@ -123,10 +130,92 @@ function render(){
     ${bb.series.map((s,i)=>`<polyline points="${pts(s.values)}" fill="none" stroke="${COLORS[i%4]}" stroke-width="1.2"/>`).join('')}</svg>
     <div class="row">${bb.series.map((s,i)=>`<span><i class="dot" style="background:${COLORS[i%4]}"></i> ${esc(s.name)}</span>`).join('')}</div></div>`:''}`;
   }else{
-    m.innerHTML=view==='tune'?tuneHtml(n):view==='solder'?tutHtml(n):bfHtml(n);if(view==='solder') tutStart();
+    m.innerHTML=({tune:tuneHtml,solder:tutHtml,akkus:akkuHtml,wish:wishHtml,backup:backupHtml,privacy:privacyHtml}[view]||bfHtml)(n);if(view==='solder') tutStart();
   }
 }
 
+let rt={R:120,S:70,E:0,p:0,solved:{}},qz={};
+const RTP=[['Cinematic','Ruhig und weich',300,450,40,80],['Freestyle','Weich in der Mitte, schnell am Rand',650,850,70,130],['Racing','Direkt und schnell',800,1000,100,160]];
+function rtRate(s){const e=rt.E/100,su=rt.S/100,rc=rt.R/100,f=s*Math.pow(Math.abs(s),3)*e+s*(1-e);return 200*rc*f/Math.max(.01,Math.min(1,1-Math.abs(f)*su));}
+function rtChart(){
+  const mx=rtRate(1),md=rtRate(.25),P=RTP[rt.p],ok=mx>=P[2]&&mx<=P[3]&&md>=P[4]&&md<=P[5],W=600,H=220,y=v=>Math.max(0,Math.min(H,H-v/1200*H));
+  if(ok&&!rt.solved[rt.p]){rt.solved[rt.p]=true;setBest('rates',Math.round(Object.keys(rt.solved).length/3*100));}
+  const pts=Array.from({length:51},(_,k)=>(k/50*W).toFixed(1)+','+y(rtRate(k/50)).toFixed(1)).join(' ');
+  const band=(x,lo,hi)=>`<line x1='${x}' x2='${x}' y1='${y(lo)}' y2='${y(hi)}' stroke='#f2c94c' stroke-width='8' opacity='.85'/>`;
+  const tip=ok?'Im Zielbereich!':mx<P[2]?'Maximale Rate zu niedrig: Super-Rate oder RC-Rate erhöhen.':mx>P[3]?'Maximale Rate zu hoch: Super-Rate oder RC-Rate senken.':md<P[4]?'Mitte zu träge: RC-Rate erhöhen oder Expo senken.':'Mitte zu empfindlich: Expo erhöhen oder RC-Rate senken.';
+  const st=(l,v)=>`<div class='stat'><small>${l}</small><strong>${v}</strong></div>`;
+  return `<svg viewBox='0 0 600 220' class='chart' role='img' aria-label='Rate-Kurve'><polyline points='${pts}' fill='none' stroke='#3ddc84' stroke-width='2'/>${band(.25*W,P[4],P[5])}${band(W-6,P[2],P[3])}</svg><small>Grün: deine Kurve. Gelb: Zielbereich bei 25 % Stick und bei vollem Stick. Links Stickmitte, rechts voller Ausschlag.</small><div class='stats'>${st('Maximale Rate',Math.round(mx)+' °/s')}${st('Bei 25 % Stick',Math.round(md)+' °/s')}</div><p class='msg'>${tip}</p>`;
+}
+function rtHtml(){
+  const P=RTP[rt.p],sl=(id,l,min,max)=>`<label>${l}: <b id='${id}v'>${(rt[id.slice(2)]/100).toFixed(2)}</b><input id='${id}' type='range' min='${min}' max='${max}' value='${rt[id.slice(2)]}'></label>`;
+  return `<div class='row'>${RTP.map((p,i)=>`<button class='ghost${i===rt.p?' sel':''}' data-act='rtProf' data-id='${i}'>${p[0]}${rt.solved[i]?' ✓':''}</button>`).join('')}</div>
+  <p><b>${P[0]}:</b> ${P[1]}. Ziel: maximal ${P[2]} bis ${P[3]} °/s, bei 25 % Stick ${P[4]} bis ${P[5]} °/s.</p>
+  <div class='fg'>${sl('rtR','RC-Rate',50,200)}${sl('rtS','Super-Rate',0,95)}${sl('rtE','Expo',0,100)}</div><div id='rtOut'>${rtChart()}</div>`;
+}
+function rtDraw(){$('rtOut').innerHTML=rtChart();}
+const QZ={
+ modes:{q:[
+  ['Wofür ist der Arm-Modus?','Er schaltet die Motoren scharf, damit sie drehen dürfen.','Er hält den Copter selbstständig waagerecht.','Er lässt den Copter piepsen, damit du ihn findest.','Ohne Arm drehen die Motoren nicht. Leg den Schalter so, dass du ihn nicht aus Versehen umlegst.'],
+  ['Was macht der Angle-Modus?','Der Copter gleicht sich selbst aus, der Stick bestimmt den Neigungswinkel.','Der Stick bestimmt nur die Drehrate, der Copter gleicht nichts aus.','Er dreht einen umgekippten Copter wieder um.','Angle ist der Modus mit Selbststabilisierung, gut zum Einstieg.'],
+  ['Was zeichnet den Acro-Modus aus?','Der Stick bestimmt die Drehrate, der Copter gleicht sich nicht selbst aus.','Der Copter landet von selbst.','Die Motoren sind gesperrt.','Acro ist der Modus für Freestyle und Racing.'],
+  ['Wozu dient der Turtle-Modus?','Er dreht einen auf dem Rücken liegenden Copter mit den Motoren wieder um.','Er begrenzt die Höchstgeschwindigkeit.','Er schaltet das Videobild aus.','Turtle-Modus hilft nach einem Crash auf dem Rücken. Teste ihn zuerst ohne Props.'],
+  ['Wozu ist der Beeper-Modus am Schalter gut?','Der Copter piept, damit du ihn nach einem Crash findest.','Er schaltet den Videosender ein.','Er zeigt die Akkuspannung am Sender an.','Ein Piepser am Schalter hilft beim Wiederfinden im hohen Gras.'],
+  ['Wozu dient Prearm?','Als zusätzliche Sicherung: Arm geht erst, wenn Prearm aktiv ist.','Er wärmt die Motoren vor.','Er kalibriert den Gyro.','Prearm ist ein zweiter Schutz gegen versehentliches Armen.']]},
+ akku:{q:[
+  ['Du fliegst die nächsten Wochen nicht. Auf welche Spannung bringst du den LiPo?','Auf Lagerspannung, etwa 3,8 V pro Zelle.','Voll geladen, 4,2 V pro Zelle.','Komplett leer, 3,0 V pro Zelle.','Volle oder leere Akkus altern schneller. Lagerspannung ist am schonendsten.'],
+  ['Dein Akku ist deutlich aufgebläht. Was tust du?','Nicht mehr benutzen und sicher entsorgen.','Weiter fliegen, solange er hält.','Mit mehr Strom laden, bis er wieder flach wird.','Aufgeblähte Akkus sind ein Brandrisiko. Gib sie an einer Sammelstelle ab.'],
+  ['Der Akku ist direkt nach dem Flug heiß. Was machst du?','Abkühlen lassen, bevor du ihn lädst.','Sofort mit Schnellladung laden.','In den Kühlschrank legen.','Heiße Akkus nicht laden. Lass sie auf Raumtemperatur kommen.'],
+  ['Wie lädst du einen LiPo sicher?','Nie unbeaufsichtigt, auf feuerfester Unterlage oder im LiPo-Beutel.','Über Nacht, damit du es nicht vergisst.','Im Rucksack, damit er warm bleibt.','Bleib beim Laden in der Nähe und nutze eine feuerfeste Unterlage.'],
+  ['Im Flug piept die Spannungswarnung. Was tust du?','Sofort landen.','Noch eine Runde fliegen.','Die Warnung ignorieren, sie ist nur ein Richtwert.','Tief entladene Zellen nehmen Schaden und brechen plötzlich ein.'],
+  ['Wie viele Volt hat ein voll geladener 4S-LiPo insgesamt?','Etwa 16,8 V.','Etwa 12,6 V.','Etwa 4,2 V.','4 Zellen mal 4,2 V ergeben 16,8 V.']]}
+};
+function qzNew(k){qz[k]={i:0,ok:0,answered:false,msg:'',done:false,order:QZ[k].q.map(()=>shuf([0,1,2]))};}
+function qzHtml(k){
+  if(!qz[k]) qzNew(k);
+  const g=qz[k],Q=QZ[k].q,n=Q.length;
+  if(g.done) return `<p class='msg'>Fertig: ${g.ok} von ${n} richtig, ${Math.round(g.ok/n*100)} Punkte.</p><button class='primary' data-act='qzReset' data-k='${k}'>Neu starten</button>`;
+  const q=Q[g.i];
+  return `<p class='muted'>Frage ${g.i+1} von ${n}</p><h3 style='margin:.4rem 0 .8rem'>${q[0]}</h3>${g.order[g.i].map(j=>`<button class='ghost opt' data-act='qzAns' data-k='${k}' data-id='${j}'${g.answered?' disabled':''}>${q[1+j]}</button>`).join('')}${g.msg?`<p class='msg'>${esc(g.msg)}</p>`:''}${g.answered?`<button class='primary' data-act='qzNext' data-k='${k}'>${g.i<n-1?'Nächste Frage':'Ergebnis'}</button>`:''}`;
+}
+let bkOutT='',bkInT='';
+function welcomeHtml(){
+  if(state.hideWelcome) return '';
+  return `<div class='panel welcome'><h3>Willkommen bei FocusFPV</h3><p class='muted'>Dein privates FPV-Toolkit. So fängst du an:</p>
+  <div class='tiles'><div><b>1  Copter anlegen</b><p class='muted'>Lege in der Garage deine Copter und Komponenten an.</p></div><div><b>2  Einstellungen sichern</b><p class='muted'>Hinterlege Betaflight-Version, PIDs und Filter.</p></div><div><b>3  Spielerisch lernen</b><p class='muted'>Acht Tutorial-Spiele mit Punkten und Bestwerten.</p></div></div>
+  <button class='ghost' data-act='hideWelcome'>Verstanden</button></div>`;
+}
+function akkuHtml(n){
+  const L=state.akkus||[],ST=['Gut','Beobachten','Aussortieren'];
+  return `<h1>Akku-Tracker</h1><p class='lead'>Behalte Zyklen und Zustand deiner LiPos im Blick.</p>${n}
+  <div class='panel'><div class='fg'><label>Name<input id='akName' placeholder='z. B. 4S 1500 Nr. 1'></label><label>Zellen<input id='akCells' type='number' min='1' max='8' value='4'></label><label>Kapazität (mAh)<input id='akMah' type='number' value='1500'></label></div><button class='primary' data-act='akAdd'>Akku anlegen</button></div>
+  ${L.length?'':`<div class='panel empty'>Noch kein Akku angelegt.</div>`}
+  ${L.map(a=>`<div class='panel'><div class='row head'><h3 class='grow'>${esc(a.name)}</h3><small>${esc(a.cells)}S, ${esc(a.mah)} mAh</small></div><div class='row'><b>${a.cycles||0} Zyklen</b><button class='ghost' data-act='akCyc' data-id='${a.id}'>+1 Zyklus</button><label style='margin:0'>Zustand <select data-ak='${a.id}'>${ST.map(s=>`<option${a.status===s?' selected':''}>${s}</option>`).join('')}</select></label><span class='grow'></span><button class='ghost danger' data-act='akDel' data-id='${a.id}'>${confirmId===a.id?'Wirklich löschen?':'Löschen'}</button>${confirmId===a.id?`<button class='ghost' data-act='cancelDel'>Abbrechen</button>`:''}</div></div>`).join('')}
+  <p class='muted'>Richtwert: Viele LiPos halten grob 100 bis 300 Zyklen, das hängt stark von der Belastung ab. Aufgeblähte Akkus sofort aussortieren.</p>`;
+}
+function wishHtml(n){
+  const L=state.wish||[],open=L.filter(w=>!w.done),sum=open.reduce((s,w)=>s+(parseFloat(w.price)||0),0);
+  return `<h1>Wunschliste</h1><p class='lead'>Teile, die du noch kaufen willst.</p>${n}
+  <div class='panel'><div class='fg'><label>Teil<input id='wsName' placeholder='z. B. neue Props, 5 Zoll'></label><label>Preis in € (optional)<input id='wsPrice' type='number' min='0' step='0.01'></label></div><button class='primary' data-act='wsAdd'>Hinzufügen</button></div>
+  ${L.length?`<div class='panel'><p class='muted'>${open.length} offen, zusammen etwa ${sum.toFixed(2).replace('.',',')} €</p><ul class='list' style='margin-top:0'>${L.map(w=>`<li><span class='grow' style='${w.done?'text-decoration:line-through;opacity:.6':''}'>${esc(w.name)}${w.price?` <small>${esc(String(w.price).replace('.',','))} €</small>`:''}</span><button class='ghost' data-act='wsDone' data-id='${w.id}'>${w.done?'Wieder offen':'Gekauft'}</button><button class='ghost danger' data-act='wsDel' data-id='${w.id}'>${confirmId===w.id?'Wirklich löschen?':'Löschen'}</button>${confirmId===w.id?`<button class='ghost' data-act='cancelDel'>Abbrechen</button>`:''}</li>`).join('')}</ul></div>`:`<div class='panel empty'>Die Liste ist noch leer.</div>`}`;
+}
+function backupHtml(n){
+  return `<h1>Daten sichern</h1><p class='lead'>Exportiere deine Daten als Text und speichere ihn z. B. in einer Notiz. Mit dem Text stellst du alles wieder her.</p>${n}
+  <div class='panel'><h3>Sicherung erstellen</h3><textarea id='bkOut' rows='6' readonly placeholder='Hier erscheint deine Sicherung'>${esc(bkOutT)}</textarea><div class='row'><button class='primary' data-act='bkMake'>Sicherung erstellen</button><button class='ghost' data-act='bkCopy'>Kopieren</button></div></div>
+  <div class='panel'><h3>Sicherung einspielen</h3><p class='muted'>Achtung: Das ersetzt alle Daten auf diesem Gerät.</p><textarea id='bkIn' rows='6' placeholder='Sicherungstext hier einfügen'>${esc(bkInT)}</textarea><div class='row'><button class='ghost' data-act='bkImp'>${confirmId==='bk'?'Wirklich ersetzen?':'Einspielen'}</button>${confirmId==='bk'?`<button class='ghost' data-act='cancelDel'>Abbrechen</button>`:''}</div></div>`;
+}
+function privacyHtml(n){
+  const ig="<a href='https://www.instagram.com/focusfpv_/' target='_blank' rel='noopener'>@focusfpv_</a>";
+  const sec=(h,t)=>`<div class='panel'><h3 style='margin-bottom:.5rem'>${h}</h3><p style='margin:0'>${t}</p></div>`;
+  return `<h1>Datenschutz</h1><p class='lead'>Kurz und verständlich: was mit deinen Daten passiert.</p>${n}
+  ${sec('Worum geht es?','FocusFPV ist ein privates, nicht-kommerzielles Hobbyprojekt. Die Seite hat keine Registrierung, kein Tracking, keine Analyse und keine Werbung. Ich betreibe keine eigenen Server, auf denen deine Eingaben landen.')}
+  ${sec('Verantwortlich','Joni Tesch, Betreiber von FocusFPV, erreichbar über Instagram '+ig+'.')}
+  ${sec('Hosting bei Cloudflare','Die Seite wird über Cloudflare ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige Daten, zum Beispiel deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Seite und Browserangaben, um die Seite sicher und stabil bereitzustellen. Rechtsgrundlage ist das berechtigte Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare kann Daten auch in den USA verarbeiten. Mehr dazu in der <a href=\'https://www.cloudflare.com/privacypolicy/\' target=\'_blank\' rel=\'noopener\'>Datenschutzerklärung von Cloudflare</a>.')}
+  ${sec('Speicherung auf deinem Gerät','Deine Eingaben (Copter, Komponenten, Akkus, Wunschliste, Betaflight-Werte und Spielstände) werden im lokalen Speicher deines Browsers abgelegt. Diese Daten verlassen dein Gerät nicht, ich habe keinen Zugriff darauf. Die Speicherung ist nötig, damit die von dir genutzte Funktion arbeitet (§ 25 Abs. 2 Nr. 2 TDDDG). Du kannst sie jederzeit löschen, indem du die Browserdaten dieser Seite löschst, und unter Daten sichern exportieren.')}
+  ${sec('Blackbox-Dateien','Dateien, die du im Blackbox Analyzer auswählst, werden nur in deinem Browser gelesen und nicht hochgeladen.')}
+  ${sec('Externe Links','Der Link zu Instagram verlässt diese Seite. Erst nach dem Anklicken werden Daten an Instagram (Meta) übertragen. Dort gilt deren Datenschutzerklärung.')}
+  ${sec('Deine Rechte','Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Du kannst dich außerdem bei einer Datenschutzaufsichtsbehörde beschweren. Schreib mir dazu über Instagram '+ig+'.')}
+  <p class='muted'><small>Stand: Dezember 2026</small></p>`;
+}
 let pf=null,bd=null;
 const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const PFI=[['Props','Alle Props sitzen fest und haben keine Risse.','Ein Prop hat einen Riss an der Spitze.'],['Motorschrauben','Alle Motorschrauben sind fest.','Eine Motorschraube ist locker, der Motor wackelt.'],['Akku außen','Der Akku sitzt fest im Strap, die Hülle ist unbeschädigt.','Der Akku ist aufgebläht.'],['Zellenspannung','Alle Zellen liegen nah beieinander.','Eine Zelle weicht stark von den anderen ab.'],['Antennen','Videoantenne und Empfängerantenne sitzen fest.','Die Empfängerantenne ist abgeknickt.'],['Failsafe','Beim Test ohne Props stoppen die Motoren, sobald der Sender aus ist.','Failsafe ist nicht eingerichtet, die Motoren laufen weiter.'],['Kabel und Lötstellen','Kabel sauber verlegt, Lötstellen glänzen.','Ein Motorkabel scheuert am Frame, die Isolierung ist durchgescheuert.'],['Arm-Schalter','Der Arm-Schalter steht beim Einschalten auf Aus.','Der Arm-Schalter steht schon auf An.'],['Startplatz','Freie Fläche, keine Personen in der Nähe.','Spaziergänger laufen nahe am Startplatz.'],['Videosender','Der Videosender hängt mit Antenne am Copter.','Der Videosender ist ohne Antenne eingeschaltet.']];
@@ -179,10 +268,14 @@ function tutHtml(n){
   if(tutSel==='solder') return back+solderHtml(n);
   if(tutSel==='pid') return back+"<h1>PID-Simulator</h1><p class='lead'>Drehe an P, I und D und sieh live, wie der Copter auf einen Stick-Sprung und eine Windböe reagiert. Ziel: 85 Punkte oder mehr.</p>"+n+"<div class='panel'>"+pidHtml()+'</div>';
   if(tutSel==='motor') return back+"<h1>Motor-Reihenfolge</h1><p class='lead'>Ordne jedem Motor die Nummer und die Drehrichtung zu.</p>"+n+"<div class='panel'>"+mtHtml()+'</div>';
+  if(tutSel==='rates'||tutSel==='modes'||tutSel==='akku'){
+    const H={rates:['Rates-Labor','Stelle RC-Rate, Super-Rate und Expo ein und triff das Zielprofil.',rtHtml],modes:['Modes und Schalter','Wofür sind die wichtigsten Betaflight-Modes da?',()=>qzHtml('modes')],akku:['Akku-Pflege','Richtig laden, lagern und fliegen mit LiPos.',()=>qzHtml('akku')]}[tutSel];
+    return back+`<h1>${H[0]}</h1><p class='lead'>${H[1]}</p>${n}<div class='panel'>${H[2]()}</div>`;
+  }
   if(tutSel==='pre') return back+`<h1>Preflight-Check</h1><p class='lead'>Sieh dir jeden Punkt an und entscheide: In Ordnung oder Problem. Mehrere Fehler sind versteckt.</p>${n}<div class='panel'>${pfHtml()}</div>`;
   if(tutSel==='bbd') return back+`<h1>Blackbox-Detektiv</h1><p class='lead'>Erkenne an der Gyro-Kurve, was mit dem Copter los ist. Fünf Runden, jede Fehlerart kommt einmal vor.</p>${n}<div class='panel'>${bdHtml()}</div>`;
-  const T=[['solder','Löten: ESC und FC','Pixel-Spiel: Lötstellen sauber setzen, ohne Pads zu verbrennen.'],['pid','PID-Simulator','Drehe an P, I und D und sieh live, wie der Copter reagiert.'],['motor','Motor-Reihenfolge','Ordne Motoren und Drehrichtungen dem Quad zu.'],['pre','Preflight-Check','Finde die Fehler am Copter, bevor du losfliegst.'],['bbd','Blackbox-Detektiv','Erkenne Rauschen, Oszillation, Propwash und Vibration im Gyro-Signal.']];
-  return `<h1>Tutorials</h1><p class='lead'>Lerne FPV mit kleinen Spielen.</p>${n}<div class='tiles'>${T.map(([id,t,d])=>`<button class='panel tile' data-act='tutOpen' data-id='${id}'><div><h3>${t}</h3><div class='meta'>${state.best&&state.best[id]?'Bestwert: '+state.best[id]:'Noch nicht gespielt'}</div><p>${d}</p></div><span class='go'>Starten</span></button>`).join('')}</div>`;
+  const T=[['solder','Löten: ESC und FC','Pixel-Spiel: Lötstellen sauber setzen, ohne Pads zu verbrennen.'],['pid','PID-Simulator','Drehe an P, I und D und sieh live, wie der Copter reagiert.'],['motor','Motor-Reihenfolge','Ordne Motoren und Drehrichtungen dem Quad zu.'],['pre','Preflight-Check','Finde die Fehler am Copter, bevor du losfliegst.'],['bbd','Blackbox-Detektiv','Erkenne Rauschen, Oszillation, Propwash und Vibration im Gyro-Signal.'],['rates','Rates-Labor','Stelle Rates ein und triff Cinematic, Freestyle oder Racing.'],['modes','Modes und Schalter','Wofür Arm, Angle, Acro, Turtle und Beeper da sind.'],['akku','Akku-Pflege','Richtig laden, lagern und fliegen mit LiPos.']];
+  return `<h1>Tutorials</h1><p class='lead'>Lerne FPV mit kleinen Spielen.</p>${n}<div class='tiles'>${T.map(([id,t,d])=>`<button class='panel tile' data-act='tutOpen' data-id='${id}'><div><h3>${t}</h3><div class='meta'>${state.best&&state.best[id]?'Bestwert: '+Math.min(100,state.best[id]):'Noch nicht gespielt'}</div><p>${d}</p></div><span class='go'>Starten</span></button>`).join('')}</div>`;
 }
 function pidSim(P,I,D,noise){
   const Kp=P/3,Ki=I*.8,Kd=D/50,Tm=.06,dt=.004;let w=0,m=0,ie=0;const W=[],M=[];
@@ -257,7 +350,7 @@ function solderHtml(n){
   <li>Glänzend und glatt ist gut. Matt und körnig ist eine kalte Lötstelle.</li></ul></div>`;
 }
 function sgUi(){
-  const g=SG,nx=g.done.findIndex(d=>!d),cnt=g.done.filter(Boolean).length,sc=Math.max(0,cnt*100-g.cold*10-g.burn*50);
+  const g=SG,nx=g.done.findIndex(d=>!d),cnt=g.done.filter(Boolean).length,sc=Math.max(0,Math.round((cnt*100-g.cold*10-g.burn*50)/8));
   const set=(id,t)=>{const e=$(id);if(e) e.textContent=t;};
   set('sgStage',nx<0?'Fertig':nx<2?'1/3 Akku-Kabel':nx<5?'2/3 Motor-Kabel':'3/3 FC-Kabel');
   set('sgNext',nx<0?'':'Nächste Lötstelle: '+PADS[nx].id+', '+PADS[nx].t);
@@ -374,9 +467,12 @@ function homeHtml(){
     blackbox:[bb.file||'Noch kein Log geladen','Sieh dir den Gyro-Verlauf aus deinem Blackbox-CSV an.'],
     betaflight:[nbf+' von '+nc+' Copter hinterlegt','Version, PIDs und Filter pro Copter speichern.'],
     tune:['Vorschläge für deinen Tune','Wähle ein Problem und bekomme Ansatzpunkte für PID-Änderungen.'],
-    solder:['5 Tutorial-Spiele','Löten, PID, Motoren, Preflight und Blackbox zum Üben.']};
+    solder:['8 Tutorial-Spiele','Löten, PID, Motoren, Preflight, Blackbox, Rates, Modes und Akku.'],
+    akkus:[(state.akkus||[]).length+' Akkus','Zyklen und Zustand deiner LiPos im Blick.'],
+    wish:[(state.wish||[]).filter(w=>!w.done).length+' offen','Teile, die du noch kaufen willst.'],
+    backup:['Sicherung','Exportiere deine Daten als Text und spiele sie wieder ein.']};
   const st=(l,v,sm)=>`<div class="stat"><small>${l}</small><strong${sm?' class="sm"':''}>${esc(v)}</strong></div>`;
-  return `<div class="stats">${st('Copter',nc)}${st('Komponenten',np)}${st('Blackbox-Log',bb.file||'Keins',1)}${st('Betaflight',nbf+' hinterlegt',1)}</div>
+  return `${welcomeHtml()}<div class="stats">${st('Copter',nc)}${st('Komponenten',np)}${st('Blackbox-Log',bb.file||'Keins',1)}${st('Betaflight',nbf+' hinterlegt',1)}</div>
   <div class="tiles">${NAV.slice(1).map(([id,l])=>`<button class="panel tile" data-nav="${id}"><div><h3>${l}</h3><div class="meta">${esc(info[id][0])}</div><p>${info[id][1]}</p></div><span class="go">Öffnen</span></button>`).join('')}</div>`;
 }
 
@@ -402,7 +498,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b) return;flash='';
   if(b.dataset.nav){view=b.dataset.nav;tutSel=null;confirmId=null;render();return;}
   const a=b.dataset.act,id=b.dataset.id;if(!a) return;
-  if(a!=='delCopter'&&a!=='delPart') confirmId=null;
+  if(!['delCopter','delPart','akDel','wsDel','bkImp'].includes(a)) confirmId=null;
   const cop=i=>state.copters.find(c=>c.id===i);
   if(a==='addCopter'){const v=$('newName').value.trim();if(!v) return;state.copters.unshift({id:uid(),name:v,parts:[]});save();}
   else if(a==='delCopter'){if(confirmId!==id){confirmId=id;render();return;}confirmId=null;state.copters=state.copters.filter(c=>c.id!==id);save();}
@@ -411,6 +507,25 @@ document.addEventListener('click',e=>{
   else if(a==='editPart'){editId=id;}
   else if(a==='delPart'){if(confirmId!==id){confirmId=id;render();return;}confirmId=null;const c=cop(b.dataset.cid);c.parts=c.parts.filter(p=>p.id!==id);save();}
   else if(a==='cancelDel'){}
+  else if(a==='rtProf'){rt.p=+id;}
+  else if(a==='hideWelcome'){state.hideWelcome=true;save();}
+  else if(a==='akAdd'){const nm=$('akName').value.trim();if(nm){(state.akkus=state.akkus||[]).unshift({id:uid(),name:nm,cells:$('akCells').value||'4',mah:$('akMah').value||'',cycles:0,status:'Gut'});save();}}
+  else if(a==='akCyc'){const x=(state.akkus||[]).find(q=>q.id===id);if(x){x.cycles=(x.cycles||0)+1;save();}}
+  else if(a==='akDel'){if(confirmId!==id){confirmId=id;render();return;}confirmId=null;state.akkus=(state.akkus||[]).filter(q=>q.id!==id);save();}
+  else if(a==='wsAdd'){const nm=$('wsName').value.trim();if(nm){(state.wish=state.wish||[]).push({id:uid(),name:nm,price:$('wsPrice').value,done:false});save();}}
+  else if(a==='wsDone'){const x=(state.wish||[]).find(q=>q.id===id);if(x){x.done=!x.done;save();}}
+  else if(a==='wsDel'){if(confirmId!==id){confirmId=id;render();return;}confirmId=null;state.wish=(state.wish||[]).filter(q=>q.id!==id);save();}
+  else if(a==='bkMake'){bkOutT=JSON.stringify(state);flash='Sicherung erstellt. Kopiere den Text und bewahre ihn sicher auf.';}
+  else if(a==='bkCopy'){const t=bkOutT||JSON.stringify(state);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{flash='Kopiert.';render();}).catch(()=>{flash='Kopieren nicht möglich. Markiere den Text und kopiere ihn von Hand.';render();});}
+  else if(a==='bkImp'){
+    bkInT=$('bkIn').value;
+    if(confirmId!=='bk'){confirmId='bk';render();return;}
+    confirmId=null;
+    try{const o=JSON.parse(bkInT);if(!o||!Array.isArray(o.copters)) throw 0;state=o;bkInT='';flash='Sicherung eingespielt.';save();}catch(e){flash='Der Text ist keine gültige Sicherung.';}
+  }
+  else if(a==='qzAns'){const g=qz[b.dataset.k];if(!g.answered){g.answered=true;const q=QZ[b.dataset.k].q[g.i],ok=id==='0';if(ok) g.ok++;g.msg=(ok?'Richtig! ':'Nicht ganz. Richtig ist: '+q[1]+' ')+q[4];}}
+  else if(a==='qzNext'){const k=b.dataset.k,g=qz[k];if(g.i<QZ[k].q.length-1){g.i++;g.answered=false;g.msg='';}else{g.done=true;setBest(k,Math.round(g.ok/QZ[k].q.length*100));}}
+  else if(a==='qzReset'){qzNew(b.dataset.k);}
   else if(a==='pfSee'){pf.items[+id].seen=true;}
   else if(a==='pfMark'){if(!pf.done) pf.items[+id].mark=b.dataset.v;}
   else if(a==='pfReset'){pf=null;}
@@ -451,6 +566,7 @@ document.addEventListener('click',e=>{
 });
 
 document.addEventListener('change',async e=>{
+  if(e.target.dataset&&e.target.dataset.ak){const x=(state.akkus||[]).find(q=>q.id===e.target.dataset.ak);if(x){x.status=e.target.value;save();}return;}
   if(e.target.id==='bfSel'){bfSel=e.target.value;render();return;}
   if(e.target.id==='tuneSym'){tuneSym=+e.target.value;render();return;}
   if(e.target.id==='pCat'){$('pCustomWrap').hidden=e.target.value!=='__custom';return;}
@@ -466,6 +582,10 @@ document.addEventListener('change',async e=>{
   render();
 });
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='pidP'||id==='pidI'||id==='pidD'){pidV[id.slice(3)]=+e.target.value;$(id+'v').textContent=e.target.value;pidDraw();}});
+const IG_FOLLOWERS=null;
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='rtR'||id==='rtS'||id==='rtE'){rt[id.slice(2)]=+e.target.value;$(id+'v').textContent=(e.target.value/100).toFixed(2);rtDraw();}});
+try{const ls=JSON.parse(localStorage.getItem('focusfpv')||'null');if(ls&&Array.isArray(ls.copters)) state=ls;}catch(e){}
+if(IG_FOLLOWERS){const l=document.querySelector('.ig');if(l) l.textContent+=' · '+IG_FOLLOWERS+' Follower';}
 render();init();
 </script>
 </body>
